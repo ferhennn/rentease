@@ -302,7 +302,7 @@ export function TenantForm({
           </p>
         ) : null}
 
-        <div className="fixed inset-x-0 bottom-16 z-40 border-t bg-background p-4 md:hidden">
+        <div className="fixed inset-x-0 bottom-24 z-40 border-t bg-background p-4 md:hidden">
           <Button
             type="submit"
             size="lg"

@@ -9,6 +9,8 @@ import { StatusBadge } from "@/components/shared/status-badge"
 import { getOrCreateProperty } from "@/lib/current-property"
 import { listTenants } from "@/features/tenants/queries"
 import { listPaymentsForPropertyMonth } from "@/features/payments/queries"
+import { listReadingsForPropertyMonth } from "@/features/electricity/queries"
+import { SendReminderButton } from "@/features/payments/components/send-reminder-button"
 import { formatCurrency, formatMonthYear } from "@/lib/format"
 import { computeTotal } from "@/lib/calculations/payment"
 
@@ -32,12 +34,14 @@ export default async function PaymentsPage({
   const year = Number(params.year) || now.getFullYear()
 
   const { supabase, property, isReadOnly } = await getOrCreateProperty()
-  const [tenants, payments] = await Promise.all([
+  const [tenants, payments, readings] = await Promise.all([
     listTenants(supabase, property.id, { status: "all" }),
     listPaymentsForPropertyMonth(supabase, property.id, month, year),
+    listReadingsForPropertyMonth(supabase, property.id, month, year),
   ])
 
   const paymentByTenant = new Map(payments.map((p) => [p.tenant_id, p]))
+  const readingByTenant = new Map(readings.map((r) => [r.tenant_id, r]))
   const prev = shiftMonth(month, year, -1)
   const next = shiftMonth(month, year, 1)
 
@@ -69,17 +73,20 @@ export default async function PaymentsPage({
         <div className="grid gap-3">
           {tenants.map((tenant) => {
             const payment = paymentByTenant.get(tenant.id)
+            const reading = readingByTenant.get(tenant.id)
+            const electricityBill = payment ? payment.electricity_bill : reading?.electricity_bill ?? 0
             const total = payment
               ? payment.total
               : computeTotal({
                   rentAmount: tenant.monthly_rent,
-                  electricityBill: 0,
+                  electricityBill,
                   lateFee: 0,
                   discount: 0,
                 })
+            const remaining = payment ? payment.remaining_amount : total
 
             return (
-              <Card key={tenant.id} className="flex flex-row items-center justify-between gap-3 p-4">
+              <Card key={tenant.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate font-semibold">{tenant.full_name}</p>
@@ -93,12 +100,30 @@ export default async function PaymentsPage({
                   </p>
                 </div>
                 {!isReadOnly && (
-                  <Button asChild size="lg" className="h-11 shrink-0">
-                    <Link href={`/payments/record?tenant=${tenant.id}&month=${month}&year=${year}`}>
-                      <Pencil className="size-4" />
-                      {payment ? "Update" : "Record"}
-                    </Link>
-                  </Button>
+                  <div className="flex shrink-0 gap-2">
+                    <SendReminderButton
+                      tenantId={tenant.id}
+                      tenantName={tenant.full_name}
+                      whatsappNumber={tenant.whatsapp_number}
+                      month={month}
+                      year={year}
+                      dueDay={tenant.rent_due_day}
+                      rentAmount={payment ? payment.rent_amount : tenant.monthly_rent}
+                      electricityBill={electricityBill}
+                      total={total}
+                      amountPaid={payment?.amount_paid ?? 0}
+                      remaining={remaining}
+                      status={payment?.status}
+                      variant="outline"
+                      className="h-11"
+                    />
+                    <Button asChild size="lg" className="h-11">
+                      <Link href={`/payments/record?tenant=${tenant.id}&month=${month}&year=${year}`}>
+                        <Pencil className="size-4" />
+                        {payment ? "Update" : "Record"}
+                      </Link>
+                    </Button>
+                  </div>
                 )}
               </Card>
             )

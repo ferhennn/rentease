@@ -27,6 +27,8 @@ import { ReadingHistoryList } from "@/features/electricity/components/reading-hi
 import { MeterGallery } from "@/features/electricity/components/meter-gallery"
 import { getOrCreateProperty } from "@/lib/current-property"
 import { formatCurrency, formatDate, formatMonthYear } from "@/lib/format"
+import { computeTotal } from "@/lib/calculations/payment"
+import { SendReminderButton } from "@/features/payments/components/send-reminder-button"
 
 export const metadata: Metadata = { title: "Tenant — RentEase" }
 
@@ -139,11 +141,47 @@ export default async function TenantDetailPage({
                 <p className="text-sm text-muted-foreground">No payment recorded for this month yet.</p>
               )}
               {!isReadOnly && (
-                <Button asChild size="lg" className="mt-2 h-12 text-base">
-                  <Link href={`/payments/record?tenant=${tenant.id}&month=${month}&year=${year}&from=/tenants/${tenant.id}`}>
-                    {currentPayment ? "Update Payment" : "Record Payment"}
-                  </Link>
-                </Button>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <Button asChild size="lg" className="h-12 text-base">
+                    <Link href={`/payments/record?tenant=${tenant.id}&month=${month}&year=${year}&from=/tenants/${tenant.id}`}>
+                      {currentPayment ? "Update Payment" : "Record Payment"}
+                    </Link>
+                  </Button>
+                  <SendReminderButton
+                    tenantId={tenant.id}
+                    tenantName={tenant.full_name}
+                    whatsappNumber={tenant.whatsapp_number}
+                    month={month}
+                    year={year}
+                    dueDay={tenant.rent_due_day}
+                    rentAmount={currentPayment ? currentPayment.rent_amount : tenant.monthly_rent}
+                    electricityBill={
+                      currentPayment ? currentPayment.electricity_bill : currentReading?.electricity_bill ?? 0
+                    }
+                    total={
+                      currentPayment
+                        ? currentPayment.total
+                        : computeTotal({
+                            rentAmount: tenant.monthly_rent,
+                            electricityBill: currentReading?.electricity_bill ?? 0,
+                            lateFee: 0,
+                            discount: 0,
+                          })
+                    }
+                    amountPaid={currentPayment?.amount_paid ?? 0}
+                    remaining={
+                      currentPayment
+                        ? currentPayment.remaining_amount
+                        : computeTotal({
+                            rentAmount: tenant.monthly_rent,
+                            electricityBill: currentReading?.electricity_bill ?? 0,
+                            lateFee: 0,
+                            discount: 0,
+                          })
+                    }
+                    status={currentPayment?.status}
+                  />
+                </div>
               )}
             </CardContent>
           </Card>

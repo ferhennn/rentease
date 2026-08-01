@@ -18,6 +18,21 @@ import type { Payment } from "./queries"
 
 export type PaymentFormState = { error?: string }
 
+export async function logReminderOpened(tenantId: string, tenantName: string) {
+  const { supabase, user, isReadOnly } = await getOrCreateProperty()
+  if (isReadOnly) return
+
+  await logActivity(supabase, {
+    actorId: user.id,
+    action: "reminder_sent",
+    entityType: "tenant",
+    entityId: tenantId,
+    description: `Reminder sent to ${tenantName}`,
+  })
+
+  revalidatePath("/dashboard")
+}
+
 export async function recordPayment(
   redirectTo: string,
   _prevState: PaymentFormState,

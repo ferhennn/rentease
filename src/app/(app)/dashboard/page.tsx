@@ -16,8 +16,8 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="Dashboard"
-        description={isReadOnly ? `${property.name} · View only` : property.name}
+        title={property.name}
+        description={isReadOnly ? "Dashboard · View only" : "Dashboard"}
       />
 
       <div className="grid gap-8">

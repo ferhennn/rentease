@@ -298,7 +298,7 @@ export function PaymentForm({
           </p>
         ) : null}
 
-        <div className="fixed inset-x-0 bottom-16 z-40 border-t bg-background p-4 md:hidden">
+        <div className="fixed inset-x-0 bottom-24 z-40 border-t bg-background p-4 md:hidden">
           <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={pending}>
             {pending ? <Loader2 className="size-5 animate-spin" /> : "Save Payment"}
           </Button>
